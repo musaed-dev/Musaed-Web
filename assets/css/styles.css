@@ -271,6 +271,8 @@ mark { background: var(--accent-soft); color: var(--text); padding: 0 4px; borde
   font-size: 15px; color: var(--dim); animation: menuIn .6s var(--ease-expo);
 }
 .live-stats[hidden], .bot-status[hidden] { display: none; }
+/* Controls that only work with JavaScript. */
+html:not(.js) :is([data-lang-toggle], [role="tablist"], .demo-stats, .menu-btn) { display: none; }
 /* Holds the count's place while it loads, so the headline doesn't jump. */
 .js .live-stats[hidden] { display: inline-flex; visibility: hidden; }
 .live-stats[hidden] [data-live-text]::before { content: '0'; }
@@ -313,7 +315,7 @@ html[lang="ar"] .display { line-height: 1.25; font-size: clamp(2.8rem, 7vw, 5.4r
 .display em { font-style: normal; color: var(--accent); }
 @media (min-width: 1000px) {
   .display, html[lang="ar"] .display { max-width: none; font-size: clamp(3.4rem, 5.3vw, 4.8rem); }
-  html[lang="ar"] .display { line-height: 1.4; margin: 18px 0 14px; }
+  html[lang="ar"] .display { line-height: 1.5; margin: 14px 0 10px; }
   .display em { display: block; }
 }
 .lede { font-size: clamp(1.05rem, 1.35vw, 1.18rem); line-height: 1.85; color: var(--dim); max-width: 40em; }
