@@ -19,6 +19,12 @@
     return words.length > 0 && words.every(w => hay.includes(w));
   };
 
+  // Tell screen readers how many results the search or filter left.
+  const status = document.getElementById('gd-status');
+  const announce = n => {
+    status.textContent = n === 0 ? 'ما فيه نتايج' : n === 1 ? 'نتيجة وحدة' : n === 2 ? 'نتيجتين' : n < 11 ? `${n} نتايج` : `${n} نتيجة`;
+  };
+
   /* ---------- Reading progress, contents highlight, back to top (guide pages) ---------- */
   const body = document.querySelector('.lg-body');
   if (body) {
@@ -118,11 +124,13 @@
       if (!norm(q)) {
         hubList.hidden = true;
         hubEmpty.hidden = true;
+        status.textContent = '';
         return;
       }
       const hits = INDEX.filter(e => matches(e.h, q)).slice(0, 8);
       hubEmpty.hidden = hits.length > 0;
       hubList.hidden = hits.length === 0;
+      announce(hits.length);
       hits.forEach((e, i) => {
         const li = document.createElement('li');
         li.style.setProperty('--i', i);
@@ -191,7 +199,7 @@
       });
     }
 
-    // The search box types example searches until someone uses it.
+    // The search box types each example search once, then rests.
     if (hubInput && !reduce) {
       const base = hubInput.getAttribute('placeholder');
       const lead = 'ابحث، مثلًا: ';
@@ -211,7 +219,13 @@
         } else {
           n--;
           hubInput.setAttribute('placeholder', lead + word.slice(0, Math.max(n, 0)) + '…');
-          if (n <= 0) { typing = true; s = (s + 1) % samples.length; setTimeout(tick, 350); return; }
+          if (n <= 0) {
+            typing = true;
+            s++;
+            if (s === samples.length) hubInput.setAttribute('placeholder', base);
+            else setTimeout(tick, 350);
+            return;
+          }
           setTimeout(tick, 40);
         }
       };
@@ -238,6 +252,7 @@
         if (!r.hidden) shown++;
       });
       if (empty) empty.hidden = shown > 0;
+      announce(shown);
     };
 
     cmdInput.addEventListener('input', apply);

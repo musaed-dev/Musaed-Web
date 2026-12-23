@@ -29,8 +29,8 @@
   <link rel="preload" href="../assets/fonts/readexpro-arabic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/css/styles.css?v=17">
   <link rel="stylesheet" href="../assets/css/legal.css?v=4">
-  <link rel="stylesheet" href="../assets/css/guide.css?v=3">
-  <script src="../assets/js/guide.js?v=5" defer></script>
+  <link rel="stylesheet" href="../assets/css/guide.css?v=4">
+  <script src="../assets/js/guide.js?v=6" defer></script>
   <script type="application/ld+json">
 {
     "@context":  "https://schema.org",
@@ -205,7 +205,7 @@
             </li>
             <li class="gd-cmd" data-cat="verify">
               <div class="gd-cmd-top"><code>/captcha lockdown</code><span class="gd-who">يحتاج <bdi>Manage Server</bdi></span></div>
-              <p>اخف كل القنوات عن غير المتحقق إلا قناة التحقق. <a href="protection.html#captcha">الشرح</a>.</p>
+              <p>اخف كل القنوات عن غير المتحقق إلا قناة التحقق. <a href="protection.html#captcha">شرح القفل</a>.</p>
             </li>
             <li class="gd-cmd" data-cat="verify">
               <div class="gd-cmd-top"><code>/captcha unlock</code><span class="gd-who">يحتاج <bdi>Manage Server</bdi></span></div>
@@ -213,7 +213,7 @@
             </li>
             <li class="gd-cmd" data-cat="setup">
               <div class="gd-cmd-top"><code>/tickets setup</code><span class="gd-who">يحتاج <bdi>Manage Server</bdi></span></div>
-              <p>حدد قناة اللوحة ورتبة الدعم وقناة السجل، وفعّل نظام التذاكر. <a href="toolkit.html#tickets">الشرح</a>.</p>
+              <p>حدد قناة اللوحة ورتبة الدعم وقناة السجل، وفعّل نظام التذاكر. <a href="toolkit.html#tickets">شرح التذاكر</a>.</p>
             </li>
             <li class="gd-cmd" data-cat="setup">
               <div class="gd-cmd-top"><code>/tickets panel</code><span class="gd-who">يحتاج <bdi>Manage Server</bdi></span></div>
@@ -221,7 +221,7 @@
             </li>
             <li class="gd-cmd" data-cat="setup">
               <div class="gd-cmd-top"><code>/checkup</code><span class="gd-who">يحتاج <bdi>Administrator</bdi> أو <bdi>Manage Server</bdi></span></div>
-              <p>افحص إعدادات السيرفر وشوف وش المعطل فيها. <a href="start.html#checkup">الشرح</a>.</p>
+              <p>افحص إعدادات السيرفر وشوف وش المعطل فيها. <a href="start.html#checkup">شرح الفحص</a>.</p>
             </li>
             <li class="gd-cmd" data-cat="setup">
               <div class="gd-cmd-top"><code>/welcome preview</code><span class="gd-who">يحتاج <bdi>Manage Server</bdi></span></div>
@@ -260,6 +260,7 @@
               <p>تعرف على مساعد، وشوف رابط الإضافة وقائمة الأوامر. يشتغل حتى بالخاص.</p>
             </li>
           </ul>
+          <p class="sr-only" role="status" id="gd-status"></p>
           <p class="gd-empty" id="gd-cmd-empty" hidden>
             <strong>ما فيه أمر يطابق بحثك.</strong> جرّب كلمة ثانية، أو اختار «الكل».
           </p>
