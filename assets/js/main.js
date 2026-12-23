@@ -27,25 +27,40 @@
     new IntersectionObserver(entries => entries.forEach(e => cb(e.isIntersecting)), opts).observe(target);
   }
 
+  /* ---------- Motion: every loop runs only while seen, and the visitor can stop them all ---------- */
+  let still = false;
+  const motionSyncs = [];
+  function playWhileSeen(target, start, stop, threshold) {
+    let seen = false, on = false;
+    const sync = () => {
+      const want = seen && !document.hidden && !still;
+      if (want !== on) { on = want; (on ? start : stop)(); }
+    };
+    motionSyncs.push(sync);
+    onVisible(target, v => { seen = v; sync(); }, { threshold });
+    document.addEventListener('visibilitychange', sync);
+  }
+
   /* ---------- Language ---------- */
   let lang = root.lang === 'ar' ? 'ar' : 'en';
   const D = () => I.dyn[lang];
   const langListeners = [];
   const onLang = fn => langListeners.push(fn);
 
-  const textNodes = $$('[data-i18n]').map(n => ({ n, key: n.dataset.i18n, en: n.innerHTML }));
+  // The HTML holds the Arabic; i18n.js holds the English.
+  const textNodes = $$('[data-i18n]').map(n => ({ n, key: n.dataset.i18n, ar: n.innerHTML }));
   const attrNodes = $$('[data-i18n-attr]').flatMap(n =>
     n.dataset.i18nAttr.split(',').map(pair => {
       const [attr, key] = pair.split(':');
-      return { n, attr, key, en: n.getAttribute(attr) };
+      return { n, attr, key, ar: n.getAttribute(attr) };
     }));
 
   function applyLang() {
     root.lang = lang;
     root.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    const pick = (key, en) => (lang === 'ar' && I.ar[key] != null ? I.ar[key] : en);
-    textNodes.forEach(({ n, key, en }) => { n.innerHTML = pick(key, en); });
-    attrNodes.forEach(({ n, attr, key, en }) => n.setAttribute(attr, pick(key, en)));
+    const pick = (key, ar) => (lang === 'en' && I.en[key] != null ? I.en[key] : ar);
+    textNodes.forEach(({ n, key, ar }) => { n.innerHTML = pick(key, ar); });
+    attrNodes.forEach(({ n, attr, key, ar }) => n.setAttribute(attr, pick(key, ar)));
     document.title = D().title;
     $$('[data-lang-toggle]').forEach(b => {
       b.setAttribute('aria-label', D().langAria);
@@ -121,6 +136,8 @@
       cards.forEach(card => {
         const p = live[card.dataset.partner];
         if (!p) return;
+        // No member count means Discord couldn't resolve the invite, so the button would be a dead link.
+        $('[data-partner-join]', card).hidden = p.member_count == null;
         const show = (sel, n, fmt) => {
           const li = $(sel, card);
           if (Number.isInteger(n) && n > 0) { li.textContent = fmt(n); li.hidden = false; }
@@ -139,10 +156,10 @@
           img.src = DASH_ORIGIN + p.icon;
         }
         const banner = $('[data-partner-banner]', card);
-        if (ours(p.banner) && !banner.style.backgroundImage) {
+        if (ours(p.banner) && banner.hidden) {
           const url = DASH_ORIGIN + p.banner;
           const probe = new Image();
-          probe.onload = () => { banner.style.backgroundImage = `url("${url}")`; };
+          probe.onload = () => { banner.style.backgroundImage = `url("${url}")`; banner.hidden = false; };
           probe.src = url;
         }
       });
@@ -166,11 +183,49 @@
     nav.classList.toggle('open', open);
   };
   menuBtn.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
-  $$('a', menu).forEach(a => a.addEventListener('click', () => setMenu(false)));
+  $$('a, button', menu).forEach(a => a.addEventListener('click', () => setMenu(false)));
   addEventListener('keydown', e => {
     if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); }
   });
   onLang(() => setMenu(!menu.hidden));
+  // On phones the bar has room for one of the two: the language button, or "Add" once the hero's own is gone.
+  onVisible($('[data-hero-cta]'), v => nav.classList.toggle('past-hero', !v));
+
+  // Mark the section being read.
+  const navLinks = $$('.nav-links a[href^="#"]');
+  const sectionIO = new IntersectionObserver(entries => entries.forEach(e => {
+    const a = navLinks.find(l => l.hash === '#' + e.target.id);
+    if (e.isIntersecting) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  }), { rootMargin: '-45% 0px -54% 0px' });
+  navLinks.forEach(a => sectionIO.observe($(a.hash)));
+
+  /* ---------- Undo demo ---------- */
+  (function undoDemo() {
+    const box = $('[data-undo]');
+    if (reduce) return;   // the HTML already shows the last frame
+    const rows = $$('.u-row', box);
+    // [hold ms, items hit, stage, items back]
+    const frames = [
+      [1100, 0, 'watch', 0],
+      [620, 1, 'watch', 0], [620, 2, 'watch', 0], [620, 3, 'watch', 0], [620, 4, 'watch', 0],
+      [800, 5, 'stopped', 0], [2800, 5, 'alert', 0], [380, 5, 'press', 0],
+      [420, 5, 'done', 1], [420, 5, 'done', 2], [420, 5, 'done', 3], [420, 5, 'done', 4],
+      [4600, 5, 'done', 5],
+    ];
+    let k = 0, timer = 0;
+    function show([, hits, stage, back]) {
+      rows.forEach((r, i) => { r.classList.toggle('hit', i < hits); r.classList.toggle('back', i < back); });
+      box.dataset.stage = stage;
+      box.style.setProperty('--hits', hits / rows.length);
+    }
+    function step() {
+      show(frames[k]);
+      timer = setTimeout(step, frames[k][0]);
+      k = (k + 1) % frames.length;
+    }
+    show(frames[0]);
+    playWhileSeen(box, step, () => clearTimeout(timer), .3);
+  })();
 
   /* ---------- Film: native controls without JS; a big play button with it ---------- */
   (function film() {
@@ -317,10 +372,7 @@
       return;
     }
 
-    let inView = false;
-    const sync = () => (inView && !document.hidden ? start() : stop());
-    onVisible(demo, vis => { inView = vis; sync(); }, { threshold: .25 });
-    document.addEventListener('visibilitychange', sync);
+    playWhileSeen(demo, start, stop, .25);
     const restart = () => { reset(); if (running) { stop(); start(); } };
     onLang(restart);
     let rt;
@@ -345,7 +397,7 @@
     const tabs = $$('[role="tab"]', box);
     const panels = tabs.map(t => $('#' + t.getAttribute('aria-controls')));
     const CYCLE_MS = 5000;   // matches the tkProg bar in styles.css
-    let cur = 0, timer = 0, auto = !reduce, inView = false;
+    let cur = 0, timer = 0, auto = !reduce;
 
     function select(i, focus) {
       cur = (i + tabs.length) % tabs.length;
@@ -357,12 +409,13 @@
       });
       if (focus) tabs[cur].focus();
     }
-    function schedule() {
-      clearTimeout(timer);
-      box.classList.toggle('auto', auto && inView);
-      if (auto && inView && !document.hidden) timer = setTimeout(() => { select(cur + 1); schedule(); }, CYCLE_MS);
+    function play() {
+      if (!auto) return;
+      box.classList.add('auto');
+      timer = setTimeout(() => { select(cur + 1); play(); }, CYCLE_MS);
     }
-    function stopAuto() { auto = false; schedule(); }
+    function pause() { clearTimeout(timer); box.classList.remove('auto'); }
+    function stopAuto() { auto = false; pause(); }
 
     tabs.forEach((t, k) => t.addEventListener('click', () => { stopAuto(); select(k); }));
     box.addEventListener('keydown', e => {
@@ -373,8 +426,7 @@
       else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); stopAuto(); select(e.key === 'Home' ? 0 : tabs.length - 1, true); }
     });
     select(0);
-    onVisible(box, vis => { inView = vis; schedule(); }, { threshold: .3 });
-    document.addEventListener('visibilitychange', schedule);
+    playWhileSeen(box, play, pause, .3);
   })();
 
   /* ---------- Dashboard ---------- */
@@ -395,6 +447,7 @@
       const d = D();
       outAge.textContent = d.days(state.days);
       range.setAttribute('aria-valuetext', d.days(state.days));
+      range.style.setProperty('--p', (state.days - range.min) / (range.max - range.min));
       outAtt.textContent = state.attempts;
 
       $$('[data-dep]', form).forEach(row => {
@@ -487,6 +540,24 @@
     onLang(() => { renderFilters(); renderList(); });
   })();
 
+  /* ---------- Motion switch, and CSS loops asleep while off screen ---------- */
+  $$('.pvis, .dash-row, .finale-box').forEach(n => onVisible(n, v => n.classList.toggle('asleep', !v)));
+  const motionBtns = reduce ? [] : $$('[data-motion]');
+  function renderMotion() {
+    root.classList.toggle('still', still);
+    motionBtns.forEach(b => {
+      b.hidden = false;
+      $('use', b).setAttribute('href', still ? '#i-play' : '#i-pause');
+      $('[data-motion-label]', b).textContent = D().motion(still);
+    });
+  }
+  motionBtns.forEach(b => b.addEventListener('click', () => {
+    still = !still;
+    renderMotion();
+    motionSyncs.forEach(fn => fn());
+  }));
+  onLang(renderMotion);
+
   /* ---------- Nav background after scrolling ---------- */
   let ticking = false;
   function onScroll() {
@@ -501,5 +572,4 @@
   applyLang();
   onScroll();
   root.classList.remove('i18n-pending');
-  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('ready')));
 })();

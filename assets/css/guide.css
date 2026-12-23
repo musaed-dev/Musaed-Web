@@ -86,6 +86,18 @@
 .gd-quick span { color: var(--dim); font-size: 15px; line-height: 1.8; }
 .gd-quick a { color: var(--accent); text-underline-offset: 4px; }
 
+@media (max-width: 639px) {
+  .gd-quick, .gd-cards { gap: 12px; }
+  .gd-quick li { padding: 20px; padding-inline-start: 76px; }
+  .gd-quick li::before { top: 20px; inset-inline-start: 20px; }
+  .gd-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 0 14px; align-items: center; padding: 18px; }
+  .gd-card-ic { grid-row: 1 / 3; }
+  .gd-card h3 { margin: 0; }
+  .gd-card p { grid-column: 2; grid-row: 2; }
+  .gd-card-more { grid-column: 3; grid-row: 1 / 3; margin: 0; padding: 0; font-size: 0; }
+  .gd-card-more .i { width: 18px; height: 18px; }
+}
+
 /* Help strip, with a faint doorway arch like the landing page's closing panel */
 .gd-help {
   position: relative; overflow: hidden; isolation: isolate;
@@ -179,8 +191,9 @@
 .gd-chips button:hover { color: var(--text); border-color: #34433c; }
 .gd-chips button[aria-pressed="true"] { color: var(--text); background: var(--bg-3); border-color: var(--accent-line); }
 .gd-cmds { list-style: none; display: grid; gap: 10px; }
-.gd-cmd { padding: 16px 18px; border-radius: 16px; background: var(--bg-1); border: 1px solid var(--line); }
+.lg-body .gd-cmd { padding: 16px 18px; border-radius: 16px; background: var(--bg-1); border: 1px solid var(--line); }
 .gd-cmd[hidden] { display: none; }
+.lg-body .gd-cmd::before { display: none; }
 .gd-cmd-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
 .gd-cmd code { font: 500 1rem var(--f-mono); color: var(--accent); background: var(--bg-2); border: 1px solid var(--line); padding: 3px 10px; border-radius: 8px; direction: ltr; unicode-bidi: isolate; }
 .gd-cmd p { margin: 8px 0 0; color: var(--dim); line-height: 1.85; }
